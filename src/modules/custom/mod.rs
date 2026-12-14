@@ -15,7 +15,7 @@ use crate::modules::custom::button::ButtonWidget;
 use crate::modules::custom::progress::ProgressWidget;
 use crate::modules::{
     AnyModuleFactory, BarModuleFactory, Module, ModuleInfo, ModuleParts, ModulePopup,
-    ModuleUpdateEvent, PopupButton, PopupModuleFactory, WidgetContext, add_events,
+    ModuleUpdateEvent, PopupButton, PopupModuleFactory, WidgetContext,
 };
 use crate::script::Script;
 use crate::{module_impl, spawn};
@@ -167,9 +167,9 @@ pub fn set_length<W: WidgetExt>(widget: &W, length: i32, bar_orientation: Orient
 }
 
 impl WidgetOrModule {
-    fn add_to(self, parent: &gtk::Box, context: &CustomWidgetContext, common: CommonConfig) {
+    fn add_to(self, parent: &gtk::Box, context: &CustomWidgetContext) {
         match self {
-            WidgetOrModule::Widget(widget) => widget.add_to(parent, context, common),
+            WidgetOrModule::Widget(widget) => widget.add_to(parent, context),
             WidgetOrModule::Module(config) => {
                 if let Err(err) = config.create(&context.module_factory, parent, context.info) {
                     error!("{err:?}");
@@ -181,27 +181,21 @@ impl WidgetOrModule {
 
 impl Widget {
     /// Creates this widget and adds it to the parent container
-    fn add_to(self, parent: &gtk::Box, context: &CustomWidgetContext, common: CommonConfig) {
+    fn add_to(self, parent: &gtk::Box, context: &CustomWidgetContext) {
         macro_rules! create {
-            ($widget:expr) => {
-                add_events(
-                    &$widget.into_widget(context.clone()),
-                    common,
-                    context.bar_orientation,
-                )
-            };
+            ($parent:expr, $widget:expr) => {{
+                $parent.append(&$widget.into_widget(context.clone()));
+            }};
         }
 
-        let event_box = match self {
-            Self::Box(widget) => create!(widget),
-            Self::Label(widget) => create!(widget),
-            Self::Button(widget) => create!(widget),
-            Self::Image(widget) => create!(widget),
-            Self::Slider(widget) => create!(widget),
-            Self::Progress(widget) => create!(widget),
+        match self {
+            Self::Box(widget) => create!(parent, widget),
+            Self::Label(widget) => create!(parent, widget),
+            Self::Button(widget) => create!(parent, widget),
+            Self::Image(widget) => create!(parent, widget),
+            Self::Slider(widget) => create!(parent, widget),
+            Self::Progress(widget) => create!(parent, widget),
         };
-
-        parent.append(&event_box);
     }
 }
 
@@ -275,9 +269,7 @@ impl Module<gtk::Box> for CustomModule {
         };
 
         self.bar.clone().into_iter().for_each(|widget| {
-            widget
-                .widget
-                .add_to(&container, &custom_context, widget.common);
+            widget.widget.add_to(&container, &custom_context);
         });
 
         for button in popup_buttons.borrow().iter() {
@@ -326,9 +318,7 @@ impl Module<gtk::Box> for CustomModule {
             };
 
             for widget in popup {
-                widget
-                    .widget
-                    .add_to(&container, &custom_context, widget.common);
+                widget.widget.add_to(&container, &custom_context);
             }
         }
 

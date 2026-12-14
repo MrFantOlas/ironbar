@@ -59,7 +59,7 @@ impl CustomWidget for ButtonWidget {
             let container = gtk::Box::new(self.layout.orientation(context.info), 0);
 
             for widget in widgets {
-                widget.widget.add_to(&container, &context, widget.common);
+                widget.widget.add_to(&container, &context);
             }
 
             button.set_child(Some(&container));
